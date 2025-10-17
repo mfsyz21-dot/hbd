@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>HAPPY ROFIFAH'S DAY!</title>
+    <style>
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 50% 20%, #232256 60%, #2a2a72 100%);
+            overflow: hidden;
+        }
+        .title {
+            position: absolute;
+            top: 38px;
+            left: 0;
+            width: 100vw;
+            text-align: center;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            font-size: 46px;
+            color: #ffe066;
+            text-shadow: 0 2px 8px #333, 0 0 20px #ff6f61;
+            z-index: 10;
+            letter-spacing: 3px;
+            user-select: none;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: transparent;
+        }
+    </style>
+</head>
+<body>
+    <div class="title">HAPPY ROFIFAH'S DAY!</div>
+    <canvas id="birthdayCanvas" width="960" height="600"></canvas>
+    <script>
+    const canvas = document.getElementById('birthdayCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // --- BALLOON ---
+    class Balloon {
+        constructor(x, y, color) {
+            this.x = x; this.y = y;
+            this.color = color;
+            this.radius = 36;
+            this.swingPhase = Math.random() * Math.PI * 2;
+        }
+        draw() {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(this.x, this.y, this.radius*0.8, this.radius, 0, 0, Math.PI*2);
+            ctx.fillStyle = this.color;
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            // String
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y+this.radius);
+            ctx.lineTo(this.x, this.y+this.radius+38);
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+        update(t) {
+            this.x += Math.cos(t/1200 + this.swingPhase) * 0.3;
+        }
+    }
+
+    // --- FIREWORK ---
+    class FireworkParticle {
+        constructor(x, y, angle, color) {
+            this.x = x; this.y = y; this.angle = angle; this.color = color;
+            this.radius = 0;
+            this.targetRadius = Math.random()*40+55;
+            this.alpha = 1;
+            this.speed = Math.random()*1.8+1.1;
+        }
+        draw() {
+            ctx.save();
+            ctx.globalAlpha = this.alpha;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 4, 0, Math.PI*2);
+            ctx.fillStyle = this.color;
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+        update() {
+            this.x += Math.cos(this.angle) * this.speed;
+            this.y += Math.sin(this.angle) * this.speed;
+            this.radius += this.speed;
+            if(this.radius > this.targetRadius) this.alpha -= 0.032;
+            if(this.alpha < 0) this.alpha = 0;
+        }
+    }
+    class Firework {
+        constructor(x, y, colors) {
+            this.particles = [];
+            let n = 22;
+            for(let i=0; i<n; i++) {
+                let angle = i * 2*Math.PI/n;
+                let color = colors[Math.floor(Math.random()*colors.length)];
+                this.particles.push(new FireworkParticle(x, y, angle, color));
+            }
+        }
+        draw() { this.particles.forEach(p=>p.draw()); }
+        update() { this.particles.forEach(p=>p.update()); }
+        isDone() { return this.particles.every(p=>p.alpha <= 0); }
+    }
+
+    // --- CAKE & CANDLES ---
+    function drawCake() {
+        // Cake base
+        ctx.save();
+        ctx.translate(W/2, H/2 + 90);
+        ctx.beginPath();
+        ctx.moveTo(-110, 0);
+        ctx.lineTo(110, 0);
+        ctx.lineTo(95, -70);
+        ctx.lineTo(-95, -70);
+        ctx.closePath();
+        ctx.fillStyle = "#ffb6c1";
+        ctx.fill();
+        // Cake top
+        ctx.beginPath();
+        ctx.ellipse(0, -70, 95, 24, 0, 0, Math.PI*2);
+        ctx.fillStyle = "#fff0f5";
+        ctx.fill();
+        // Cake border
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#e75480";
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Candles MENEMPEL di atas kue
+    function drawCandles() {
+        ctx.save();
+        // Lilin menempel di permukaan kue
+        ctx.translate(W/2, H/2 + 20); // posisi permukaan kue
+        let positions = [-54, -27, 0, 27, 54];
+        let candleColors = ["#d1b3ff", "#ffb6c1", "#fff", "#ffb6c1", "#d1b3ff"];
+        positions.forEach((pos, i) => {
+            // Stick
+            ctx.beginPath();
+            ctx.rect(pos-5, -70, 10, 30);
+            ctx.fillStyle = candleColors[i];
+            ctx.fill();
+            // Wick
+            ctx.beginPath();
+            ctx.rect(pos-1, -70, 2, 8);
+            ctx.fillStyle = "#333";
+            ctx.fill();
+            // Flame
+            ctx.beginPath();
+            ctx.arc(pos, -74, 6, 0, Math.PI*2);
+            let gradient = ctx.createRadialGradient(pos, -74, 1, pos, -74, 6);
+            gradient.addColorStop(0, "#fffbe6");
+            gradient.addColorStop(0.6, "#ffdc73");
+            gradient.addColorStop(1, "#ff6f61");
+            ctx.fillStyle = gradient;
+            ctx.globalAlpha = 0.85 + Math.random()*0.15;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        });
+        ctx.restore();
+    }
+
+    // BALLOON setup, posisi di bawah tulisan, kiri-kanan merata, tidak menabrak tulisan
+    let balloonY1 = 155; // cukup jauh dari tulisan
+    let balloonY2 = 210;
+    let balloons = [
+        // Baris atas, seimbang kanan kiri
+        new Balloon(140, balloonY1, "#d1b3ff"),
+        new Balloon(240, balloonY1, "#ffb6c1"),
+        new Balloon(W-140, balloonY1, "#d1b3ff"),
+        new Balloon(W-240, balloonY1, "#ffb6c1"),
+        // Baris bawah, agak ke samping, tidak menabrak tulisan
+        new Balloon(80, balloonY2, "#ffb6c1"),
+        new Balloon(320, balloonY2, "#d1b3ff"),
+        new Balloon(W-80, balloonY2, "#ffb6c1"),
+        new Balloon(W-320, balloonY2, "#d1b3ff"),
+    ];
+
+    // Fireworks setup
+    const fireworkColors = ["#ff6f61", "#ffe066", "#6ec6ff", "#8bc34a", "#a685e2", "#fff", "#ffb6c1"];
+    let fireworks = [];
+    let fireworkTimer = 0;
+    function spawnFirework() {
+        let x = Math.random()*600+180;
+        let y = Math.random()*85+60;
+        fireworks.push(new Firework(x, y, fireworkColors));
+    }
+
+    // Animation loop
+    function drawAll(t) {
+        ctx.clearRect(0,0,W,H);
+
+        // Balloons
+        balloons.forEach(b=>{
+            b.draw();
+            b.update(t);
+        });
+
+        // Cake & candles
+        drawCake();
+        drawCandles();
+
+        // Fireworks
+        fireworks.forEach(f=>{
+            f.draw();
+            f.update();
+        });
+        fireworks = fireworks.filter(f=>!f.isDone());
+
+        fireworkTimer++;
+        if(fireworkTimer % 65 === 0 && fireworks.length < 10) spawnFirework();
+
+        requestAnimationFrame(drawAll);
+    }
+
+    requestAnimationFrame(drawAll);
+    </script>
+</body>
+</html>
